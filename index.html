@@ -2,167 +2,251 @@
 <html lang="th">
 <head>
   <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
-  <title>Cooldown & Inventory - 10 Classes</title>
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>DM Tracker - 10 Classes</title>
   <style>
-    :root {
-      --bg: #11131a;
-      --panel: #191c26;
-      --card: #202432;
-      --border: #33394f;
-      --text: #f3f5fc;
-      --muted: #9aa3bd;
-      --accent: #4f7cff;
-      --ready: #34d399;
-      --cool: #fb7185;
-      --warn: #fbbf24;
-    }
-    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
-    html, body {
+    * { box-sizing: border-box; }
+    body {
       margin: 0;
-      padding: 0;
-      width: 100%;
-      min-height: 100dvh;
-      background: var(--bg);
-      color: var(--text);
-      font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+      padding: 12px;
+      background: #121318;
+      color: #f3f4f6;
+      font-family: system-ui, sans-serif;
     }
-    .app {
-      width: 100%;
-      min-height: 100dvh;
-      display: flex;
-      flex-direction: column;
-      padding: 14px;
-      gap: 14px;
-    }
-    header {
-      background: var(--panel);
-      border: 1px solid var(--border);
-      border-radius: 16px;
-      padding: 14px 16px;
+    .bar {
       display: flex;
       flex-wrap: wrap;
-      gap: 12px;
-      align-items: center;
-      justify-content: space-between;
-    }
-    .brand { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
-    .round-badge {
-      background: #272d40;
-      border: 1px solid #414b6b;
-      border-radius: 12px;
-      padding: 10px 16px;
-      font-size: 20px;
-      font-weight: 800;
-      font-variant-numeric: tabular-nums;
-    }
-    .controls { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
-    .tabs {
-      display: flex;
       gap: 8px;
-      background: var(--panel);
-      border: 1px solid var(--border);
-      border-radius: 14px;
-      padding: 6px;
-    }
-    .tab {
-      flex: 1;
-      min-height: 48px;
-      border-radius: 10px;
-      border: 0;
-      background: transparent;
-      color: var(--muted);
-      font-size: 16px;
-      font-weight: 700;
-      cursor: pointer;
-    }
-    .tab.active { background: var(--accent); color: #fff; }
-    button {
-      min-height: 48px;
-      padding: 10px 16px;
+      align-items: center;
+      background: #1c1f29;
+      padding: 12px;
       border-radius: 12px;
-      border: 1px solid #465070;
-      background: #2a3044;
-      color: var(--text);
+      margin-bottom: 12px;
+    }
+    .round { font-size: 20px; font-weight: 800; margin-right: auto; }
+    button {
+      min-height: 46px;
+      padding: 10px 14px;
+      border: 0;
+      border-radius: 10px;
+      background: #2e3446;
+      color: #fff;
       font-size: 15px;
       font-weight: 700;
       cursor: pointer;
-      touch-action: manipulation;
     }
-    button.primary { background: var(--accent); border-color: #6b91ff; color: #fff; }
-    button.danger { background: #3b1e29; border-color: #7c354c; color: #fecdd3; }
-    button:disabled { opacity: 0.45; cursor: not-allowed; }
-    button:active:not(:disabled) { transform: scale(0.97); }
-
-    .view { display: none; width: 100%; flex: 1; }
-    .view.active { display: block; }
-
-    /* มือถือ: 1 คอลัมน์เต็มจอ | แท็บเล็ต/คอม: ขยายเต็มจอเห็นทุกตัว */
+    button.go { background: #2563eb; }
+    button.warn { background: #991b1b; }
+    button.active { background: #059669; }
+    button:disabled { opacity: 0.35; }
     .grid {
       display: grid;
-      width: 100%;
       grid-template-columns: 1fr;
-      gap: 12px;
+      gap: 10px;
     }
-    @media (min-width: 640px) {
-      .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-    }
-    @media (min-width: 1024px) {
-      .grid { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 14px; }
-    }
-
+    @media (min-width: 640px) { .grid { grid-template-columns: repeat(2, 1fr); } }
+    @media (min-width: 1024px) { .grid { grid-template-columns: repeat(5, 1fr); } }
     .card {
-      background: var(--card);
-      border: 1px solid var(--border);
-      border-radius: 16px;
-      padding: 16px;
-      display: flex;
-      flex-direction: column;
-      justify-content: space-between;
-      gap: 12px;
-      min-height: 190px;
-    }
-    .card.is-ready { border-color: rgba(52, 211, 153, 0.45); }
-    .card.is-cooling { border-color: rgba(251, 113, 133, 0.55); }
-    .name { font-size: 20px; font-weight: 800; margin-bottom: 4px; }
-    .note { font-size: 14px; color: var(--muted); line-height: 1.4; }
-    .status { font-size: 18px; font-weight: 800; font-variant-numeric: tabular-nums; }
-    .ready { color: var(--ready); }
-    .cooling { color: var(--cool); }
-    .neutral { color: var(--warn); }
-
-    .actions { display: flex; flex-direction: column; gap: 8px; }
-    .use-btn { width: 100%; min-height: 52px; font-size: 16px; }
-    .step-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-
-    /* ช่องเก็บของ */
-    .inv-layout {
-      display: grid;
-      grid-template-columns: 1fr;
-      gap: 14px;
-    }
-    @media (min-width: 900px) {
-      .inv-layout { grid-template-columns: 360px 1fr; align-items: start; }
-    }
-    .panel {
-      background: var(--panel);
-      border: 1px solid var(--border);
-      border-radius: 16px;
-      padding: 16px;
-      display: flex;
-      flex-direction: column;
-      gap: 12px;
-    }
-    label { font-size: 14px; color: var(--muted); font-weight: 600; }
-    input, select, textarea {
-      width: 100%;
-      min-height: 48px;
+      background: #1c1f29;
+      border: 2px solid #2e3446;
       border-radius: 12px;
-      border: 1px solid var(--border);
-      background: var(--bg);
-      color: var(--text);
-      padding: 12px 14px;
-      font-size: 16px;
-      font-family: inherit;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
     }
-    textarea { min-height: 84px; resize: vertical; }
+    .card.cd { border-color: #ef4444; }
+    .card.ok { border-color: #10b981; }
+    .title { font-size: 18px; font-weight: 800; }
+    .sub { font-size: 13px; color: #9ca3af; }
+    .cd-txt { font-size: 17px; font-weight: 800; }
+    .row { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+    .panel {
+      display: none;
+      background: #1c1f29;
+      border-radius: 12px;
+      padding: 12px;
+    }
+    .panel.show { display: block; }
+    .add { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+    input, select {
+      min-height: 46px;
+      padding: 10px 12px;
+      border-radius: 10px;
+      border: 1px solid #374151;
+      background: #121318;
+      color: #fff;
+      font-size: 15px;
+    }
+    .item {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+      justify-content: space-between;
+      background: #121318;
+      padding: 10px 12px;
+      border-radius: 10px;
+      margin-bottom: 8px;
+    }
+    textarea {
+      width: 100%;
+      min-height: 110px;
+      margin-top: 10px;
+      padding: 10px;
+      border-radius: 10px;
+      border: 1px solid #374151;
+      background: #121318;
+      color: #fff;
+      font-size: 14px;
+    }
+  </style>
+</head>
+<body>
+  <div class="bar">
+    <div class="round">รอบที่ <span id="r">1</span></div>
+    <button class="go" onclick="endRound()">จบรอบ (-1 CD)</button>
+    <button id="t1" class="active" onclick="tab('cd')">คูลดาวน์</button>
+    <button id="t2" onclick="tab('bag')">ช่องเก็บของ (<span id="cnt">0</span>)</button>
+    <button onclick="copySummary()">ก๊อปสรุป</button>
+    <button class="warn" onclick="resetCd()">รีเซ็ต CD</button>
+  </div>
+
+  <div id="p-cd" class="grid"></div>
+
+  <div id="p-bag" class="panel">
+    <div class="add">
+      <input id="n" placeholder="ชื่อของ เช่น ยาฮีล, ดาบ" style="flex:2;min-width:160px" />
+      <select id="o"></select>
+      <input id="q" type="number" min="1" value="1" style="width:80px" />
+      <input id="d" placeholder="บอกสั้นๆ ว่ามีอะไรบ้าง" style="flex:2;min-width:180px" />
+      <button class="go" onclick="addBag()">+ เพิ่ม</button>
+    </div>
+    <div id="bagList"></div>
+  </div>
+
+  <textarea id="out" placeholder="กด 'ก๊อปสรุป' เพื่อสร้างข้อความส่งเข้าแชทให้ผู้เล่น"></textarea>
+
+  <script>
+    const CLASSES = [
+      ["knight", "knight", 3, "ดาบ 3 ช่อง (ต้องมีดาบ)"],
+      ["tamer", "Tamer", 2, "กับดัก 2T / จับสัตว์"],
+      ["chef", "Chef", 1, "ทำอาหาร 1/เทิร์น"],
+      ["oldgod", "old god", 2, "คำสาป 10 ช่อง"],
+      ["barb", "Barbarian", 2, "+50 ดาเมจ"],
+      ["ghost", "Ghost master", 2, "เวทย์พิษ 9 ช่อง"],
+      ["arcane", "ผู้ใช้อาคม", 2, "อาคม 1T"],
+      ["assassin", "Assassin", 2, "+30 ดาเมจ"],
+      ["wizard", "wizard", 0, "เวทย์ 8 ช่อง"],
+      ["werewolf", "Werewolf", 0, "ฮีลตามอาวุธ"]
+    ];
+    let round = 1;
+    const cd = Object.fromEntries(CLASSES.map(c => [c[0], 0]));
+    let bag = [
+      { id: 1, name: "ดาบเหล็ก", owner: "knight", qty: 1, note: "ใช้กดสกิลฟาดดาบ" },
+      { id: 2, name: "วัตถุดิบอาหาร", owner: "Chef", qty: 3, note: "บัฟตามวัตถุดิบหลัก" }
+    ];
+
+    const sel = document.getElementById("o");
+    sel.innerHTML = `<option>รวมปาร์ตี้</option>` + CLASSES.map(c => `<option>${c[1]}</option>`).join("");
+
+    function tab(which) {
+      document.getElementById("p-cd").style.display = which === "cd" ? "grid" : "none";
+      document.getElementById("p-bag").classList.toggle("show", which === "bag");
+      document.getElementById("t1").classList.toggle("active", which === "cd");
+      document.getElementById("t2").classList.toggle("active", which === "bag");
+    }
+
+    function endRound() {
+      round += 1;
+      for (const k in cd) cd[k] = Math.max(0, cd[k] - 1);
+      renderCd();
+    }
+
+    function useSkill(id, max) {
+      if (max > 0) { cd[id] = max; renderCd(); }
+    }
+
+    function adjCd(id, d) {
+      cd[id] = Math.max(0, cd[id] + d);
+      renderCd();
+    }
+
+    function resetCd() {
+      round = 1;
+      for (const k in cd) cd[k] = 0;
+      renderCd();
+    }
+
+    function addBag() {
+      const name = document.getElementById("n").value.trim();
+      if (!name) return;
+      bag.unshift({
+        id: Date.now() + Math.random(),
+        name,
+        owner: sel.value,
+        qty: Math.max(1, +document.getElementById("q").value || 1),
+        note: document.getElementById("d").value.trim()
+      });
+      document.getElementById("n").value = "";
+      document.getElementById("d").value = "";
+      document.getElementById("q").value = 1;
+      renderBag();
+    }
+
+    function adjBag(id, d) {
+      bag = bag.map(x => x.id === id ? { ...x, qty: x.qty + d } : x).filter(x => x.qty > 0);
+      renderBag();
+    }
+
+    function renderCd() {
+      document.getElementById("r").textContent = round;
+      document.getElementById("p-cd").innerHTML = CLASSES.map(([id, name, max, sub]) => {
+        const cur = cd[id];
+        const isCd = max > 0 && cur > 0;
+        const isOk = max > 0 && cur === 0;
+        const txt = max === 0 ? "เช็กกับ DM" : (isCd ? `รอ ${cur}/${max} เทิร์น` : "พร้อมใช้");
+        return `<div class="card ${isCd ? "cd" : isOk ? "ok" : ""}">
+          <div class="title">${name}</div>
+          <div class="cd-txt">${txt}</div>
+          <div class="sub">${sub}</div>
+          <button class="go" ${max === 0 ? "disabled" : ""} onclick="useSkill('${id}',${max})">ใช้สกิล${max ? ` (${max}T)` : ""}</button>
+          <div class="row">
+            <button onclick="adjCd('${id}',-1)">-1</button>
+            <button onclick="adjCd('${id}',1)">+1</button>
+          </div>
+        </div>`;
+      }).join("");
+    }
+
+    function renderBag() {
+      document.getElementById("cnt").textContent = bag.reduce((s, x) => s + x.qty, 0);
+      document.getElementById("bagList").innerHTML = bag.length ? bag.map(x => `
+        <div class="item">
+          <div><b>${x.name}</b> x${x.qty} <span class="sub">[${x.owner}]</span>${x.note ? `<div class="sub">${x.note}</div>` : ""}</div>
+          <div>
+            <button onclick="adjBag(${x.id},-1)">-1</button>
+            <button onclick="adjBag(${x.id},1)">+1</button>
+          </div>
+        </div>
+      `).join("") : `<div class="sub">ยังไม่มีของในกระเป๋า</div>`;
+    }
+
+    function copySummary() {
+      const cdLines = CLASSES.map(([id, name, max]) =>
+        `- ${name}: ${max === 0 ? "เช็กกับ DM" : (cd[id] ? `รอ ${cd[id]}T` : "พร้อม")}`
+      ).join("\n");
+      const bagLines = bag.length
+        ? bag.map(x => `- ${x.name} x${x.qty} (${x.owner})${x.note ? `: ${x.note}` : ""}`).join("\n")
+        : "- ไม่มี";
+      const text = `รอบที่ ${round}\n[CD]\n${cdLines}\n[ของในคลัง]\n${bagLines}`;
+      const ta = document.getElementById("out");
+      ta.value = text;
+      navigator.clipboard?.writeText(text).catch(() => {});
+    }
+
+    renderCd();
+    renderBag();
+  </script>
+</body>
+</html>
