@@ -2,80 +2,167 @@
 <html lang="th">
 <head>
   <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width,initial-scale=1" />
-  <title>Cooldown Tracker - 10 Classes</title>
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+  <title>Cooldown & Inventory - 10 Classes</title>
   <style>
-    body { font-family: system-ui, sans-serif; background: #14141c; color: #f1f1f7; margin: 16px; }
-    .top { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-bottom: 14px; }
-    button { background: #2a2a3b; color: #fff; border: 1px solid #44445e; border-radius: 8px; padding: 8px 12px; cursor: pointer; }
-    button:active { transform: scale(0.98); }
-    .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 10px; }
-    .card { background: #1e1e2b; border: 1px solid #323246; border-radius: 12px; padding: 12px; }
-    .name { font-weight: 700; font-size: 16px; margin-bottom: 6px; }
-    .row { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-top: 8px; }
-    .cd { font-variant-numeric: tabular-nums; font-size: 14px; }
-    .ready { color: #6ee7b7; font-weight: 700; }
-    .cooling { color: #fca5a5; font-weight: 700; }
-  </style>
-</head>
-<body>
-  <div class="top">
-    <strong>Round: <span id="round">1</span></strong>
-    <button onclick="nextRound()">จบรอบ (ลด CD ทั้งหมด -1)</button>
-    <button onclick="resetAll()">รีเซ็ตทั้งหมด</button>
-  </div>
-  <div class="grid" id="list"></div>
-  <script>
-    const KEY = "obr_cd_10_v1";
-    const DEFAULTS = [
-      { id: "knight", name: "knight", max: 3, note: "ฟาดดาบ 3 ช่อง" },
-      { id: "tamer", name: "Tamer", max: 2, note: "กับดัก (2 เทิร์น/ครั้ง)" },
-      { id: "chef", name: "Chef", max: 1, note: "ทำอาหาร 1/เทิร์น" },
-      { id: "oldgod", name: "old god", max: 2, note: "คำสาป 10 ช่อง" },
-      { id: "barb", name: "Barbarian", max: 2, note: "+50 ดาเมจ" },
-      { id: "ghost", name: "Ghost master", max: 2, note: "เวทย์พิษ 9 ช่อง" },
-      { id: "arcane", name: "ผู้ใช้อาคม", max: 2, note: "อาคม (ผลอยู่ 1 เทิร์น)" },
-      { id: "assassin", name: "Assassin", max: 2, note: "+30 ดาเมจ" },
-      { id: "wizard", name: "wizard", max: 0, note: "ร่ายเวทย์ 8 ช่อง" },
-      { id: "werewolf", name: "Werewolf", max: 0, note: "เช็ก CD กับ GM" }
-    ];
-    let state = JSON.parse(localStorage.getItem(KEY) || "null") || {
-      round: 1,
-      cd: Object.fromEntries(DEFAULTS.map(d => [d.id, 0]))
-    };
-    function save() { localStorage.setItem(KEY, JSON.stringify(state)); render(); }
-    function nextRound() {
-      state.round += 1;
-      for (const k of Object.keys(state.cd)) state.cd[k] = Math.max(0, state.cd[k] - 1);
-      save();
+    :root {
+      --bg: #11131a;
+      --panel: #191c26;
+      --card: #202432;
+      --border: #33394f;
+      --text: #f3f5fc;
+      --muted: #9aa3bd;
+      --accent: #4f7cff;
+      --ready: #34d399;
+      --cool: #fb7185;
+      --warn: #fbbf24;
     }
-    function useSkill(id, max) { if (max > 0) state.cd[id] = max; save(); }
-    function stepCd(id, delta) { state.cd[id] = Math.max(0, (state.cd[id] || 0) + delta); save(); }
-    function resetAll() {
-      state.round = 1;
-      for (const k of Object.keys(state.cd)) state.cd[k] = 0;
-      save();
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      min-height: 100dvh;
+      background: var(--bg);
+      color: var(--text);
+      font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
     }
-    function render() {
-      document.getElementById("round").textContent = state.round;
-      const el = document.getElementById("list");
-      el.innerHTML = DEFAULTS.map(d => {
-        const cur = state.cd[d.id] || 0;
-        const status = d.max === 0 ? "ไม่มี CD ระบุ" : (cur === 0 ? '<span class="ready">พร้อมใช้</span>' : `<span class="cooling">รอ ${cur} เทิร์น</span>`);
-        return `<div class="card">
-          <div class="name">${d.name}</div>
-          <div class="cd">${status} · <small>${d.note}</small></div>
-          <div class="row">
-            <button onclick="useSkill('${d.id}', ${d.max})" ${d.max === 0 ? "disabled" : ""}>ใช้สกิล</button>
-            <div>
-              <button onclick="stepCd('${d.id}', -1)">-1</button>
-              <button onclick="stepCd('${d.id}', 1)">+1</button>
-            </div>
-          </div>
-        </div>`;
-      }).join("");
+    .app {
+      width: 100%;
+      min-height: 100dvh;
+      display: flex;
+      flex-direction: column;
+      padding: 14px;
+      gap: 14px;
     }
-    render();
-  </script>
-</body>
-</html>
+    header {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 14px 16px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .brand { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+    .round-badge {
+      background: #272d40;
+      border: 1px solid #414b6b;
+      border-radius: 12px;
+      padding: 10px 16px;
+      font-size: 20px;
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+    }
+    .controls { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+    .tabs {
+      display: flex;
+      gap: 8px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 6px;
+    }
+    .tab {
+      flex: 1;
+      min-height: 48px;
+      border-radius: 10px;
+      border: 0;
+      background: transparent;
+      color: var(--muted);
+      font-size: 16px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .tab.active { background: var(--accent); color: #fff; }
+    button {
+      min-height: 48px;
+      padding: 10px 16px;
+      border-radius: 12px;
+      border: 1px solid #465070;
+      background: #2a3044;
+      color: var(--text);
+      font-size: 15px;
+      font-weight: 700;
+      cursor: pointer;
+      touch-action: manipulation;
+    }
+    button.primary { background: var(--accent); border-color: #6b91ff; color: #fff; }
+    button.danger { background: #3b1e29; border-color: #7c354c; color: #fecdd3; }
+    button:disabled { opacity: 0.45; cursor: not-allowed; }
+    button:active:not(:disabled) { transform: scale(0.97); }
+
+    .view { display: none; width: 100%; flex: 1; }
+    .view.active { display: block; }
+
+    /* มือถือ: 1 คอลัมน์เต็มจอ | แท็บเล็ต/คอม: ขยายเต็มจอเห็นทุกตัว */
+    .grid {
+      display: grid;
+      width: 100%;
+      grid-template-columns: 1fr;
+      gap: 12px;
+    }
+    @media (min-width: 640px) {
+      .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    @media (min-width: 1024px) {
+      .grid { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 14px; }
+    }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 12px;
+      min-height: 190px;
+    }
+    .card.is-ready { border-color: rgba(52, 211, 153, 0.45); }
+    .card.is-cooling { border-color: rgba(251, 113, 133, 0.55); }
+    .name { font-size: 20px; font-weight: 800; margin-bottom: 4px; }
+    .note { font-size: 14px; color: var(--muted); line-height: 1.4; }
+    .status { font-size: 18px; font-weight: 800; font-variant-numeric: tabular-nums; }
+    .ready { color: var(--ready); }
+    .cooling { color: var(--cool); }
+    .neutral { color: var(--warn); }
+
+    .actions { display: flex; flex-direction: column; gap: 8px; }
+    .use-btn { width: 100%; min-height: 52px; font-size: 16px; }
+    .step-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+
+    /* ช่องเก็บของ */
+    .inv-layout {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 14px;
+    }
+    @media (min-width: 900px) {
+      .inv-layout { grid-template-columns: 360px 1fr; align-items: start; }
+    }
+    .panel {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    label { font-size: 14px; color: var(--muted); font-weight: 600; }
+    input, select, textarea {
+      width: 100%;
+      min-height: 48px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      padding: 12px 14px;
+      font-size: 16px;
+      font-family: inherit;
+    }
+    textarea { min-height: 84px; resize: vertical; }
