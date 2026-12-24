@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width,initial-scale=1" />
-  <title>DM Tracker - 10 Classes</title>
+  <title>DM Tracker - Roster, Cooldown, Inventory & Stats</title>
   <style>
     * { box-sizing: border-box; }
     body {
@@ -13,6 +13,9 @@
       color: #f3f4f6;
       font-family: system-ui, sans-serif;
     }
+    .screen { display: none; }
+    .screen.active { display: block; }
+
     .bar {
       display: flex;
       flex-wrap: wrap;
@@ -36,9 +39,57 @@
       cursor: pointer;
     }
     button.go { background: #2563eb; }
-    button.warn { background: #991b1b; }
     button.active { background: #059669; }
-    button:disabled { opacity: 0.35; }
+    button.warn { background: #991b1b; }
+    button:disabled { opacity: 0.35; cursor: not-allowed; }
+
+    /* หน้าเลือกตัวละคร */
+    .pick-head {
+      background: #1c1f29;
+      border-radius: 12px;
+      padding: 14px;
+      margin-bottom: 12px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .pick-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+    @media (min-width: 640px) { .pick-grid { grid-template-columns: repeat(2, 1fr); } }
+    @media (min-width: 1024px) { .pick-grid { grid-template-columns: repeat(5, 1fr); } }
+    .pick-card {
+      background: #1c1f29;
+      border: 2px solid #2e3446;
+      border-radius: 12px;
+      padding: 12px;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      user-select: none;
+    }
+    .pick-card.selected {
+      border-color: #10b981;
+      background: #162624;
+    }
+    .pick-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+    .badge {
+      font-size: 12px;
+      font-weight: 800;
+      padding: 3px 8px;
+      border-radius: 999px;
+      background: #2e3446;
+      color: #d1d5db;
+    }
+    .pick-card.selected .badge { background: #059669; color: #fff; }
+
+    /* หน้าเล่นจริง */
     .grid {
       display: grid;
       grid-template-columns: 1fr;
@@ -61,6 +112,7 @@
     .sub { font-size: 13px; color: #9ca3af; }
     .cd-txt { font-size: 17px; font-weight: 800; }
     .row { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+
     .panel {
       display: none;
       background: #1c1f29;
@@ -89,6 +141,24 @@
       border-radius: 10px;
       margin-bottom: 8px;
     }
+    .stat-card {
+      background: #121318;
+      border: 1px solid #2e3446;
+      border-radius: 12px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .stat-line {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .stat-val { font-size: 18px; font-weight: 800; min-width: 52px; text-align: center; }
+    .mini-btn { min-height: 38px; padding: 6px 10px; font-size: 14px; }
     textarea {
       width: 100%;
       min-height: 110px;
@@ -103,29 +173,54 @@
   </style>
 </head>
 <body>
-  <div class="bar">
-    <div class="round">รอบที่ <span id="r">1</span></div>
-    <button class="go" onclick="endRound()">จบรอบ (-1 CD)</button>
-    <button id="t1" class="active" onclick="tab('cd')">คูลดาวน์</button>
-    <button id="t2" onclick="tab('bag')">ช่องเก็บของ (<span id="cnt">0</span>)</button>
-    <button onclick="copySummary()">ก๊อปสรุป</button>
-    <button class="warn" onclick="resetCd()">รีเซ็ต CD</button>
-  </div>
-
-  <div id="p-cd" class="grid"></div>
-
-  <div id="p-bag" class="panel">
-    <div class="add">
-      <input id="n" placeholder="ชื่อของ เช่น ยาฮีล, ดาบ" style="flex:2;min-width:160px" />
-      <select id="o"></select>
-      <input id="q" type="number" min="1" value="1" style="width:80px" />
-      <input id="d" placeholder="บอกสั้นๆ ว่ามีอะไรบ้าง" style="flex:2;min-width:180px" />
-      <button class="go" onclick="addBag()">+ เพิ่ม</button>
+  <!-- ขั้นตอน 1: เลือกตัวละครก่อนเข้าเล่น -->
+  <section id="screen-pick" class="screen active">
+    <div class="pick-head">
+      <div>
+        <div style="font-size:20px;font-weight:800;">เลือกตัวละครที่จะเอาเข้าห้อง</div>
+        <div class="sub">เลือกแล้ว <span id="pickedCount">0</span> / 10 อาชีพ จากนั้นกดเข้าสู่ห้องเล่น</div>
+      </div>
+      <div style="display:flex;flex-wrap:wrap;gap:8px;">
+        <button onclick="selectAll(true)">เลือกทั้งหมด</button>
+        <button onclick="selectAll(false)">ล้างที่เลือก</button>
+        <button class="go" id="enterBtn" onclick="enterRoom()">เข้าสู่ห้องเล่น →</button>
+      </div>
     </div>
-    <div id="bagList"></div>
-  </div>
+    <div id="pickGrid" class="pick-grid"></div>
+  </section>
 
-  <textarea id="out" placeholder="กด 'ก๊อปสรุป' เพื่อสร้างข้อความส่งเข้าแชทให้ผู้เล่น"></textarea>
+  <!-- ขั้นตอน 2: หน้าต่างเล่นจริง -->
+  <section id="screen-play" class="screen">
+    <div class="bar">
+      <button onclick="backToPick()">← เลือกตัวใหม่</button>
+      <div class="round">รอบที่ <span id="r">1</span></div>
+      <button class="go" onclick="endRound()">จบรอบ (-1 CD)</button>
+      <button id="t-cd" class="active" onclick="tab('cd')">คูลดาวน์</button>
+      <button id="t-bag" onclick="tab('bag')">ช่องเก็บของ (<span id="cnt">0</span>)</button>
+      <button id="t-stats" onclick="tab('stats')">ค่าต่างๆ</button>
+      <button onclick="copySummary()">ก๊อปสรุป</button>
+      <button class="warn" onclick="resetRound()">รีเซ็ต CD</button>
+    </div>
+
+    <div id="p-cd" class="grid"></div>
+
+    <div id="p-bag" class="panel">
+      <div class="add">
+        <input id="n" placeholder="ชื่อของ เช่น ยาฮีล, ดาบ" style="flex:2;min-width:160px" />
+        <select id="o"></select>
+        <input id="q" type="number" min="1" value="1" style="width:80px" />
+        <input id="d" placeholder="บอกสั้นๆ ว่ามีอะไรบ้าง" style="flex:2;min-width:180px" />
+        <button class="go" onclick="addBag()">+ เพิ่ม</button>
+      </div>
+      <div id="bagList"></div>
+    </div>
+
+    <div id="p-stats" class="panel">
+      <div id="statsGrid" class="grid"></div>
+    </div>
+
+    <textarea id="out" placeholder="กด 'ก๊อปสรุป' เพื่อสร้างข้อความรอบ + CD + ค่าต่างๆ + ของในคลัง"></textarea>
+  </section>
 
   <script>
     const CLASSES = [
@@ -140,21 +235,63 @@
       ["wizard", "wizard", 0, "เวทย์ 8 ช่อง"],
       ["werewolf", "Werewolf", 0, "ฮีลตามอาวุธ"]
     ];
+
+    let selectedIds = CLASSES.map(c => c[0]);
     let round = 1;
     const cd = Object.fromEntries(CLASSES.map(c => [c[0], 0]));
+    const stats = Object.fromEntries(CLASSES.map(c => [c[0], { hp: 100, mp: 30, status: "" }]));
     let bag = [
       { id: 1, name: "ดาบเหล็ก", owner: "knight", qty: 1, note: "ใช้กดสกิลฟาดดาบ" },
       { id: 2, name: "วัตถุดิบอาหาร", owner: "Chef", qty: 3, note: "บัฟตามวัตถุดิบหลัก" }
     ];
 
-    const sel = document.getElementById("o");
-    sel.innerHTML = `<option>รวมปาร์ตี้</option>` + CLASSES.map(c => `<option>${c[1]}</option>`).join("");
+    function togglePick(id) {
+      if (selectedIds.includes(id)) {
+        selectedIds = selectedIds.filter(x => x !== id);
+      } else {
+        selectedIds.push(id);
+      }
+      renderPick();
+    }
+
+    function selectAll(all) {
+      selectedIds = all ? CLASSES.map(c => c[0]) : [];
+      renderPick();
+    }
+
+    function enterRoom() {
+      if (!selectedIds.length) return;
+      document.getElementById("screen-pick").classList.remove("active");
+      document.getElementById("screen-play").classList.add("active");
+      syncOwnerSelect();
+      tab("cd");
+      renderAll();
+    }
+
+    function backToPick() {
+      document.getElementById("screen-play").classList.remove("active");
+      document.getElementById("screen-pick").classList.add("active");
+      renderPick();
+    }
+
+    function activeClasses() {
+      return CLASSES.filter(c => selectedIds.includes(c[0]));
+    }
+
+    function syncOwnerSelect() {
+      const sel = document.getElementById("o");
+      const list = activeClasses();
+      sel.innerHTML = `<option>รวมปาร์ตี้</option>` + list.map(c => `<option>${c[1]}</option>`).join("");
+    }
 
     function tab(which) {
       document.getElementById("p-cd").style.display = which === "cd" ? "grid" : "none";
       document.getElementById("p-bag").classList.toggle("show", which === "bag");
-      document.getElementById("t1").classList.toggle("active", which === "cd");
-      document.getElementById("t2").classList.toggle("active", which === "bag");
+      document.getElementById("p-stats").classList.toggle("show", which === "stats");
+      document.getElementById("p-stats").style.display = which === "stats" ? "block" : "";
+      document.getElementById("t-cd").classList.toggle("active", which === "cd");
+      document.getElementById("t-bag").classList.toggle("active", which === "bag");
+      document.getElementById("t-stats").classList.toggle("active", which === "stats");
     }
 
     function endRound() {
@@ -172,10 +309,19 @@
       renderCd();
     }
 
-    function resetCd() {
+    function resetRound() {
       round = 1;
       for (const k in cd) cd[k] = 0;
       renderCd();
+    }
+
+    function adjStat(id, field, delta) {
+      stats[id][field] = Math.max(0, (stats[id][field] || 0) + delta);
+      renderStats();
+    }
+
+    function setStatus(id, val) {
+      stats[id].status = val;
     }
 
     function addBag() {
@@ -184,7 +330,7 @@
       bag.unshift({
         id: Date.now() + Math.random(),
         name,
-        owner: sel.value,
+        owner: document.getElementById("o").value,
         qty: Math.max(1, +document.getElementById("q").value || 1),
         note: document.getElementById("d").value.trim()
       });
@@ -199,9 +345,25 @@
       renderBag();
     }
 
+    function renderPick() {
+      document.getElementById("pickedCount").textContent = selectedIds.length;
+      document.getElementById("enterBtn").disabled = selectedIds.length === 0;
+      document.getElementById("pickGrid").innerHTML = CLASSES.map(([id, name, max, sub]) => {
+        const isSel = selectedIds.includes(id);
+        return `<div class="pick-card ${isSel ? "selected" : ""}" onclick="togglePick('${id}')">
+          <div class="pick-top">
+            <div class="title">${name}</div>
+            <span class="badge">${isSel ? "เลือกแล้ว" : "ไม่เลือก"}</span>
+          </div>
+          <div class="sub">${sub} · CD: ${max ? max + "T" : "เช็กกับ DM"}</div>
+        </div>`;
+      }).join("");
+    }
+
     function renderCd() {
       document.getElementById("r").textContent = round;
-      document.getElementById("p-cd").innerHTML = CLASSES.map(([id, name, max, sub]) => {
+      const list = activeClasses();
+      document.getElementById("p-cd").innerHTML = list.map(([id, name, max, sub]) => {
         const cur = cd[id];
         const isCd = max > 0 && cur > 0;
         const isOk = max > 0 && cur === 0;
@@ -219,6 +381,33 @@
       }).join("");
     }
 
+    function renderStats() {
+      const list = activeClasses();
+      document.getElementById("statsGrid").innerHTML = list.map(([id, name]) => {
+        const st = stats[id];
+        return `<div class="stat-card">
+          <div class="title">${name}</div>
+          <div class="stat-line">
+            <span class="sub">HP</span>
+            <div>
+              <button class="mini-btn" onclick="adjStat('${id}','hp',-10)">-10</button>
+              <span class="stat-val">${st.hp}</span>
+              <button class="mini-btn" onclick="adjStat('${id}','hp',10)">+10</button>
+            </div>
+          </div>
+          <div class="stat-line">
+            <span class="sub">MP/SP</span>
+            <div>
+              <button class="mini-btn" onclick="adjStat('${id}','mp',-5)">-5</button>
+              <span class="stat-val">${st.mp}</span>
+              <button class="mini-btn" onclick="adjStat('${id}','mp',5)">+5</button>
+            </div>
+          </div>
+          <input value="${st.status.replace(/"/g, "&quot;")}" placeholder="บัฟ / สถานะ / โน้ต" oninput="setStatus('${id}', this.value)" />
+        </div>`;
+      }).join("");
+    }
+
     function renderBag() {
       document.getElementById("cnt").textContent = bag.reduce((s, x) => s + x.qty, 0);
       document.getElementById("bagList").innerHTML = bag.length ? bag.map(x => `
@@ -232,21 +421,31 @@
       `).join("") : `<div class="sub">ยังไม่มีของในกระเป๋า</div>`;
     }
 
+    function renderAll() {
+      renderCd();
+      renderBag();
+      renderStats();
+    }
+
     function copySummary() {
-      const cdLines = CLASSES.map(([id, name, max]) =>
+      const list = activeClasses();
+      const cdLines = list.map(([id, name, max]) =>
         `- ${name}: ${max === 0 ? "เช็กกับ DM" : (cd[id] ? `รอ ${cd[id]}T` : "พร้อม")}`
       ).join("\n");
+      const statLines = list.map(([id, name]) => {
+        const st = stats[id];
+        return `- ${name}: HP ${st.hp}, MP/SP ${st.mp}${st.status ? ` [${st.status}]` : ""}`;
+      }).join("\n");
       const bagLines = bag.length
         ? bag.map(x => `- ${x.name} x${x.qty} (${x.owner})${x.note ? `: ${x.note}` : ""}`).join("\n")
         : "- ไม่มี";
-      const text = `รอบที่ ${round}\n[CD]\n${cdLines}\n[ของในคลัง]\n${bagLines}`;
+      const text = `รอบที่ ${round}\n[CD]\n${cdLines}\n[ค่าต่างๆ]\n${statLines}\n[ของในคลัง]\n${bagLines}`;
       const ta = document.getElementById("out");
       ta.value = text;
       navigator.clipboard?.writeText(text).catch(() => {});
     }
 
-    renderCd();
-    renderBag();
+    renderPick();
   </script>
 </body>
 </html>
